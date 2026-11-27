@@ -1,11 +1,20 @@
 // ==UserScript==
-// @name        Thème sombre générique
-// @description Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
-// @match       *://*/*
-// @run-at      document-start
+// @name             Generic dark theme
+// @name:fr          Thème sombre générique
+// @description      Applies a dark theme to light pages when the device is in dark mode. Sites that are already dark are left untouched.
+// @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
+// @namespace        https://gitlab.com/nieven-oss/userscripts
+// @author           Nieven
+// @version          11
+// @license          AGPL-3.0-or-later
+// @homepageURL      https://gitlab.com/nieven-oss/userscripts
+// @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
+// @updateURL        https://gitlab.com/nieven-oss/userscripts/-/raw/main/dark-theme.user.js
+// @downloadURL      https://gitlab.com/nieven-oss/userscripts/-/raw/main/dark-theme.user.js
+// @match            *://*/*
+// @run-at           document-start
 // @noframes
-// @version     10
-// @grant       none
+// @grant            none
 // ==/UserScript==
 
 (function () {

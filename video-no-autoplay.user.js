@@ -1,12 +1,21 @@
 // ==UserScript==
-// @name          Vidéos : pas d'autoplay, pas de lecteur flottant
-// @description   Bloque la lecture automatique des vidéos (y compris lecteurs en iframe et en shadow DOM), coupe leur téléchargement tant qu'elles ne sont pas lancées, et empêche les lecteurs de rester en superposition au scroll.
-// @match         *://*/*
-// @exclude-match *://*.youtube.com/*
-// @exclude-match *://*.youtube-nocookie.com/*
-// @run-at        document-start
-// @version       2
-// @grant         none
+// @name             Videos: no autoplay, no floating player
+// @name:fr          Vidéos : pas d'autoplay, pas de lecteur flottant
+// @description      Blocks video autoplay (including players in iframes and shadow DOM), stops videos from downloading until you start them, and keeps players from floating over the page while scrolling.
+// @description:fr   Bloque la lecture automatique des vidéos (y compris lecteurs en iframe et en shadow DOM), coupe leur téléchargement tant qu'elles ne sont pas lancées, et empêche les lecteurs de rester en superposition au scroll.
+// @namespace        https://gitlab.com/nieven-oss/userscripts
+// @author           Nieven
+// @version          3
+// @license          AGPL-3.0-or-later
+// @homepageURL      https://gitlab.com/nieven-oss/userscripts
+// @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
+// @updateURL        https://gitlab.com/nieven-oss/userscripts/-/raw/main/video-no-autoplay.user.js
+// @downloadURL      https://gitlab.com/nieven-oss/userscripts/-/raw/main/video-no-autoplay.user.js
+// @match            *://*/*
+// @exclude-match    *://*.youtube.com/*
+// @exclude-match    *://*.youtube-nocookie.com/*
+// @run-at           document-start
+// @grant            none
 // ==/UserScript==
 
 (function () {
@@ -15,9 +24,11 @@
   // true : affiche un panneau de diagnostic en bas de l'écran (ce que le script voit et fait)
   const DEBUG = false;
 
-  // YouTube est géré par un autre script. Les pages YouTube sont exclues dans
-  // l'en-tête (le script n'y est même pas chargé) ; ici on écarte aussi les
-  // iframes ouvertes depuis YouTube.
+  // YouTube est volontairement laissé de côté : la vidéo y est le contenu même
+  // de la page. Les pages YouTube sont exclues dans l'en-tête (le script n'y est
+  // pas chargé) ; ici on s'arrête aussi dans les iframes YouTube et dans celles
+  // ouvertes depuis une page YouTube. Une vidéo YouTube intégrée dans un autre
+  // site reste gérée : elle reçoit la façade « ▶ Lire la vidéo ».
   const ancestors = location.ancestorOrigins ? Array.from(location.ancestorOrigins) : [];
   const onYouTube = [location.origin, ...ancestors]
     .some((o) => /^https?:\/\/([^/]+\.)?youtube(-nocookie)?\.com$/.test(o));
