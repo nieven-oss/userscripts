@@ -40,7 +40,7 @@ Testé uniquement sur iOS, dans Safari, avec l'extension Userscripts. Le thème 
 
 ## Soutenir le projet
 
-Ces scripts sont gratuits. S'ils vous rendent service, vous pouvez soutenir leur développement sur [GitHub Sponsors](https://github.com/sponsors/nieven-oss).
+Ces scripts sont gratuits. S'ils vous rendent service, vous pouvez soutenir leur développement sur [GitHub Sponsors](https://github.com/sponsors/nieven-dev).
 
 ## Licence
 

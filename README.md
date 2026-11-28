@@ -40,7 +40,7 @@ Tested only on iOS, in Safari, with the Userscripts extension. The dark theme sh
 
 ## Support the project
 
-These scripts are free. If they make your browsing better, you can support their development on [GitHub Sponsors](https://github.com/sponsors/nieven-oss).
+These scripts are free. If they make your browsing better, you can support their development on [GitHub Sponsors](https://github.com/sponsors/nieven-dev).
 
 ## License
 
