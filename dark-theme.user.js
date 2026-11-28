@@ -5,10 +5,11 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          13
+// @version          14
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
+// @contributionURL  https://github.com/sponsors/nieven-dev
 // @updateURL        https://gitlab.com/nieven-oss/userscripts/-/raw/main/dark-theme.user.js
 // @downloadURL      https://gitlab.com/nieven-oss/userscripts/-/raw/main/dark-theme.user.js
 // @match            *://*/*

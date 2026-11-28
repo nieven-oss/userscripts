@@ -5,10 +5,11 @@
 // @description:fr   Bloque la lecture automatique des vidéos (y compris lecteurs en iframe et en shadow DOM), coupe leur téléchargement tant qu'elles ne sont pas lancées, et empêche les lecteurs de rester en superposition au scroll.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          3
+// @version          4
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
+// @contributionURL  https://github.com/sponsors/nieven-dev
 // @updateURL        https://gitlab.com/nieven-oss/userscripts/-/raw/main/video-no-autoplay.user.js
 // @downloadURL      https://gitlab.com/nieven-oss/userscripts/-/raw/main/video-no-autoplay.user.js
 // @match            *://*/*
