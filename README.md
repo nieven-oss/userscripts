@@ -32,11 +32,16 @@ Setting at the top of the file: `DEBUG` (shows a diagnostic panel at the bottom 
 ## Installation
 
 - **iPhone / iPad (Safari):** install the free [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) app and enable its Safari extension. Open an **Install** link above in Safari, then tap the extension's icon and choose *Install*. The extension checks for updates by itself.
-- **Desktop:** with [Violentmonkey](https://violentmonkey.github.io/) or [Tampermonkey](https://www.tampermonkey.net/), click an **Install** link above.
+- **Desktop (dark theme):** with [Violentmonkey](https://violentmonkey.github.io/) or [Tampermonkey](https://www.tampermonkey.net/), click the dark theme's **Install** link above.
 
 ## Compatibility
 
-Tested only on iOS, in Safari, with the Userscripts extension. The dark theme should also work on desktop browsers, but this has not been tested. Feedback is welcome in the [issues](https://gitlab.com/nieven-oss/userscripts/-/issues).
+| Script | Tested on |
+|---|---|
+| Generic dark theme | iOS (Safari + Userscripts), desktop Firefox |
+| Videos: no autoplay, no floating player | iOS (Safari + Userscripts). Designed for mobile: of little use on desktop. |
+
+Feedback is welcome in the [issues](https://gitlab.com/nieven-oss/userscripts/-/issues).
 
 ## Support the project
 

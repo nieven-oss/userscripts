@@ -32,11 +32,16 @@ Réglage en tête de fichier : `DEBUG` (affiche un panneau de diagnostic en bas 
 ## Installation
 
 - **iPhone / iPad (Safari) :** installez l'app gratuite [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) et activez son extension Safari. Ouvrez un lien **Installer** ci-dessus dans Safari, touchez l'icône de l'extension puis *Install*. L'extension vérifie elle-même les mises à jour.
-- **Ordinateur :** avec [Violentmonkey](https://violentmonkey.github.io/) ou [Tampermonkey](https://www.tampermonkey.net/), cliquez sur un lien **Installer** ci-dessus.
+- **Ordinateur (thème sombre) :** avec [Violentmonkey](https://violentmonkey.github.io/) ou [Tampermonkey](https://www.tampermonkey.net/), cliquez sur le lien **Installer** du thème sombre ci-dessus.
 
 ## Compatibilité
 
-Testé uniquement sur iOS, dans Safari, avec l'extension Userscripts. Le thème sombre devrait aussi fonctionner sur ordinateur, sans garantie. Les retours sont les bienvenus dans les [tickets](https://gitlab.com/nieven-oss/userscripts/-/issues).
+| Script | Testé sur |
+|---|---|
+| Thème sombre générique | iOS (Safari + Userscripts), Firefox sur ordinateur |
+| Vidéos : pas d'autoplay, pas de lecteur flottant | iOS (Safari + Userscripts). Pensé pour le mobile : peu d'intérêt sur ordinateur. |
+
+Les retours sont les bienvenus dans les [tickets](https://gitlab.com/nieven-oss/userscripts/-/issues).
 
 ## Soutenir le projet
 
