@@ -5,7 +5,7 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          11
+// @version          12
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -134,7 +134,13 @@
     if (verdict) return verdict === 'graphic';
     // Pixels illisibles : on se fie au format, à la forme et à la taille.
     if (!/\.(png|gif)([?#]|$)/.test(src)) return false;
-    const w = img.naturalWidth, h = img.naturalHeight;
+    // Taille de l'original si la balise la déclare : une vignette réduite
+    // d'une grande capture (224 × 126 pour un original de 1884 × 1060)
+    // reste une photo.
+    const aw = parseInt(img.getAttribute('width'), 10) || 0;
+    const ah = parseInt(img.getAttribute('height'), 10) || 0;
+    const declared = aw * ah > img.naturalWidth * img.naturalHeight;
+    const w = declared ? aw : img.naturalWidth, h = declared ? ah : img.naturalHeight;
     // Portrait : affiche, couverture, pochette. Un logo l'est rarement.
     if (h > w * 1.15) return false;
     return w * h <= GRAPHIC_MAX_AREA;
