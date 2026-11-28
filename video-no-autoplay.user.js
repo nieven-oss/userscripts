@@ -5,7 +5,7 @@
 // @description:fr   Bloque la lecture automatique des vidéos (y compris lecteurs en iframe et en shadow DOM), coupe leur téléchargement tant qu'elles ne sont pas lancées, et empêche les lecteurs de rester en superposition au scroll.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          5
+// @version          6
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -201,8 +201,9 @@
 
   function onPlay(media) {
     if (allowed.has(media)) return;
+    // La sonde passe, sans autoriser l'élément pour la suite : certains
+    // lecteurs (Viously) réutilisent la même balise pour la vraie vidéo.
     if (isProbe(media)) {
-      allowed.add(media);
       log('sonde autoplay laissée passer');
       return;
     }
@@ -224,7 +225,7 @@
   // Écouteur posé directement sur le média : l'événement "play" ne traverse pas
   // les shadow DOM, un écouteur global ne suffit donc pas
   function guard(media) {
-    if (onPlayerFound && media.tagName === 'VIDEO') onPlayerFound(media);
+    if (onPlayerFound && media.tagName === 'VIDEO') onPlayerFound(frameOf(media) || media);
     if (guarded.has(media)) return;
     guarded.add(media);
     if (!allowed.has(media)) media.preload = 'none';
@@ -256,7 +257,7 @@
         dormant.delete(m);
         return;
       }
-      const r = m.getBoundingClientRect();
+      const r = rectInPage(m);
       if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
       dormant.delete(m);
       allowed.add(m);
@@ -289,33 +290,47 @@
 
   // Seuls les gestes réels comptent (isTrusted) : un site qui simule un clic
   // par script n'obtient pas le droit de lancer une vidéo.
-  let pointerStart = null;
-  addEventListener('pointerdown', (e) => {
-    if (e.isTrusted) pointerStart = { x: e.clientX, y: e.clientY };
-  }, true);
+  // win : la page, ou une iframe vide dont le site remplit le contenu (section
+  // « Iframes vides ») ; frame : cette iframe, pour ramener les coordonnées
+  // du tap dans le repère de la page.
+  function listenGestures(win, frame) {
+    const toPage = (x, y) => {
+      if (!frame) return [x, y];
+      const r = frame.getBoundingClientRect();
+      return [x + r.left, y + r.top];
+    };
+    const onTap = (x, y, source) => tap(...toPage(x, y), source);
 
-  addEventListener('pointerup', (e) => {
-    if (e.isTrusted && isTap(pointerStart, e.clientX, e.clientY)) tap(e.clientX, e.clientY, 'pointer');
-    pointerStart = null;
-  }, true);
+    let pointerStart = null;
+    win.addEventListener('pointerdown', (e) => {
+      if (e.isTrusted) pointerStart = { x: e.clientX, y: e.clientY };
+    }, true);
 
-  // iOS peut annuler les événements pointer (lecteur qui gère le toucher) : les
-  // événements touch et click servent de relais
-  let touchStart = null;
-  addEventListener('touchstart', (e) => {
-    const t = e.isTrusted && e.changedTouches[0];
-    touchStart = t ? { x: t.clientX, y: t.clientY } : null;
-  }, { capture: true, passive: true });
+    win.addEventListener('pointerup', (e) => {
+      if (e.isTrusted && isTap(pointerStart, e.clientX, e.clientY)) onTap(e.clientX, e.clientY, 'pointer');
+      pointerStart = null;
+    }, true);
 
-  addEventListener('touchend', (e) => {
-    const t = e.isTrusted && e.changedTouches[0];
-    if (t && isTap(touchStart, t.clientX, t.clientY)) tap(t.clientX, t.clientY, 'touch');
-    touchStart = null;
-  }, { capture: true, passive: true });
+    // iOS peut annuler les événements pointer (lecteur qui gère le toucher) : les
+    // événements touch et click servent de relais
+    let touchStart = null;
+    win.addEventListener('touchstart', (e) => {
+      const t = e.isTrusted && e.changedTouches[0];
+      touchStart = t ? { x: t.clientX, y: t.clientY } : null;
+    }, { capture: true, passive: true });
 
-  addEventListener('click', (e) => { if (e.isTrusted) tap(e.clientX, e.clientY, 'click'); }, true);
+    win.addEventListener('touchend', (e) => {
+      const t = e.isTrusted && e.changedTouches[0];
+      if (t && isTap(touchStart, t.clientX, t.clientY)) onTap(t.clientX, t.clientY, 'touch');
+      touchStart = null;
+    }, { capture: true, passive: true });
 
-  addEventListener('keydown', (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
+    win.addEventListener('click', (e) => { if (e.isTrusted) onTap(e.clientX, e.clientY, 'click'); }, true);
+
+    win.addEventListener('keydown', (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true);
+  }
+
+  listenGestures(window, null);
 
   if (DEBUG) {
     addEventListener('pointercancel', () => log('pointercancel'), true);
@@ -453,9 +468,62 @@
     if (!framesSeen.has(iframe)) {
       framesSeen.add(iframe);
       srcObserver.observe(iframe, { attributes: true, attributeFilter: ['src'] });
+      iframe.addEventListener('load', () => watchBlankFrame(iframe));
     }
+    watchBlankFrame(iframe);
     applyFacade(iframe);
     if (onPlayerFound) onPlayerFound(iframe);
+  }
+
+  // ===========================================================================
+  // Iframes vides (about:blank, sans adresse) : les gestionnaires de userscripts
+  // n'y injectent pas le script. Certains lecteurs (Viously, sur Marmiton) en
+  // créent une et y construisent eux-mêmes, depuis la page, le lecteur et sa
+  // vidéo : sans surveillance, celle-ci démarrait seule et flottait. Leur
+  // document appartient à la page : on l'observe comme un shadow DOM, et on y
+  // écoute les taps. Les iframes chargées depuis une vraie adresse ont leur
+  // propre exemplaire du script, on n'y touche pas.
+  // ===========================================================================
+
+  const blankFrames = new WeakSet();
+
+  function isBlankFrame(iframe) {
+    const src = iframe.getAttribute('src');
+    return !src || src.startsWith('about:');
+  }
+
+  function watchBlankFrame(iframe) {
+    if (!isBlankFrame(iframe)) return;
+    let doc;
+    try { doc = iframe.contentDocument; } catch (_) { return; }
+    if (!doc) return;
+    blankFrames.add(iframe);
+    if (roots.has(doc)) return;
+    if (DEBUG) log('iframe vide surveillée');
+    watchRoot(doc);
+    listenGestures(doc.defaultView, iframe);
+  }
+
+  // Iframe vide de la page qui contient ce nœud (null s'il est dans la page)
+  function frameOf(node) {
+    let frame = null;
+    for (let w = node.ownerDocument.defaultView; w && w !== window; w = w.parent) {
+      frame = w.frameElement;
+      if (!frame) return null;
+    }
+    return frame;
+  }
+
+  // Position d'un élément dans le repère de la page, même dans une iframe vide
+  function rectInPage(el) {
+    const r = el.getBoundingClientRect();
+    let left = r.left, top = r.top;
+    for (let w = el.ownerDocument.defaultView; w && w !== window && w.frameElement; w = w.parent) {
+      const f = w.frameElement.getBoundingClientRect();
+      left += f.left;
+      top += f.top;
+    }
+    return { left, top, right: left + r.width, bottom: top + r.height };
   }
 
   // ===========================================================================
@@ -586,7 +654,10 @@
     // Médias d'un conteneur, shadow DOM compris (seulement au moment de le masquer)
     const deepMedia = (root, out = []) => {
       root.querySelectorAll('video, audio').forEach((m) => out.push(m));
-      root.querySelectorAll('*').forEach((el) => { if (el.shadowRoot) deepMedia(el.shadowRoot, out); });
+      root.querySelectorAll('*').forEach((el) => {
+        if (el.shadowRoot) deepMedia(el.shadowRoot, out);
+        if (el.tagName === 'IFRAME' && blankFrames.has(el) && el.contentDocument) deepMedia(el.contentDocument, out);
+      });
       return out;
     };
 
@@ -673,7 +744,7 @@
     // dans un conteneur flottant : on observe alors sa nouvelle chaîne d'ancêtres.
     // observe() sur un nœud déjà observé ne crée pas de doublon.
     const track = (el) => {
-      if (el.tagName === 'IFRAME' && !VIDEO_IFRAME.test(el.src || '')) return;
+      if (el.tagName === 'IFRAME' && !blankFrames.has(el) && !VIDEO_IFRAME.test(el.src || '')) return;
       if (!players.has(el)) {
         players.add(el);
         viewport.observe(el); // premier rappel immédiat : vérification initiale
