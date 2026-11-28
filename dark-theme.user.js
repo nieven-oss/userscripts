@@ -5,7 +5,7 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          12
+// @version          13
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -247,8 +247,68 @@
     if (e.target.tagName === 'IMG' && document.documentElement.classList.contains(CLASS)) classify(e.target);
   }, true);
 
+  // --- Cadre sombre ----------------------------------------------------------
+  // Un site au fond noir avec des encarts clairs est jugé clair et inversé :
+  // le fond noir devenait blanc, la plus grande surface de l'écran éblouissait.
+  // On garde le fond du <body> tel quel en lui donnant la couleur qui, une
+  // fois inversée, redonne l'originale. Même chose pour le texte posé
+  // directement dessus. L'image de fond (dégradé, motif) est retirée : elle
+  // ne peut pas être ré-inversée sans ré-inverser tout le contenu.
+
+  // Couleur à poser pour qu'invert(1) hue-rotate(180deg) affiche c.
+  // hue-rotate(180deg) est sa propre inverse.
+  function compensate({ r, g, b }) {
+    const clamp = (v) => Math.round(Math.min(255, Math.max(0, v)));
+    const hr = -0.574 * r + 1.430 * g + 0.144 * b;
+    const hg = 0.426 * r + 0.430 * g + 0.144 * b;
+    const hb = 0.426 * r + 1.430 * g - 0.856 * b;
+    return `rgb(${clamp(255 - hr)}, ${clamp(255 - hg)}, ${clamp(255 - hb)})`;
+  }
+
+  const FRAME_DARK = 0.1; // fond du body en dessous : on le garde sombre
+
+  // Couleurs d'origine du body (avant notre correction), pour la détection.
+  let frame = null;
+
+  function updateFrame() {
+    let el = document.getElementById('nc-dark-frame');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'nc-dark-frame';
+      (document.head || document.documentElement).appendChild(el);
+    }
+    // Mesure sans notre correction (désactiver une feuille ne touche pas
+    // aux attributs : pas de réveil des observateurs).
+    el.disabled = true;
+    const cs = getComputedStyle(document.body);
+    const bg = parseColor(cs.backgroundColor);
+    const color = parseColor(cs.color);
+    el.disabled = false;
+    if (!bg || luminance(bg) >= FRAME_DARK) {
+      frame = null;
+      el.textContent = '';
+      return;
+    }
+    const keepText = color && luminance(color) > LIGHT_THRESHOLD;
+    frame = { bg, color: keepText ? color : null, shown: keepText ? compensate(color) : null };
+    el.textContent = `
+    html.${CLASS} body {
+      background-color: ${compensate(bg)} !important;
+      background-image: none !important;
+      ${keepText ? `color: ${frame.shown} !important;` : ''}
+    }`;
+  }
+
+  // Couleur de texte d'origine, malgré la correction posée sur le body.
+  function textColorOf(el) {
+    const str = getComputedStyle(el).color;
+    if (frame && frame.shown && str.replace(/\s/g, '') === frame.shown.replace(/\s/g, '')) return frame.color;
+    return parseColor(str);
+  }
+
   function apply(on) {
     if (on) injectStyle();
+    if (on && document.body) updateFrame();
     const root = document.documentElement;
     const was = root.classList.contains(CLASS);
     root.classList.toggle(CLASS, on);
@@ -297,6 +357,7 @@
     const root = document.documentElement;
     for (; el && el.nodeType === 1; el = el.parentElement) {
       if (el === root && root.classList.contains(CLASS)) break;
+      if (el === document.body && frame && root.classList.contains(CLASS)) return frame.bg;
       const c = parseColor(getComputedStyle(el).backgroundColor);
       if (c) return c;
     }
@@ -361,7 +422,7 @@
       const el = t.parentElement;
       if (!el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TEXTAREA)$/.test(el.tagName)) continue;
       if (el.checkVisibility && !el.checkVisibility()) continue;
-      const c = parseColor(getComputedStyle(el).color);
+      const c = textColorOf(el);
       if (!c) continue;
       seen++;
       if (luminance(c) > TEXT_LIGHT) light += len; else dark += len;
@@ -390,7 +451,7 @@
     let light = 0;
     for (const [fx, fy] of SAMPLES) {
       const el = contentAt(innerWidth * fx, innerHeight * fy) || document.body;
-      const text = parseColor(getComputedStyle(el).color);
+      const text = textColorOf(el);
       if (text && luminance(text) > LIGHT_THRESHOLD) continue;
       const color = backgroundOf(el) || fallback;
       if (luminance(color) > LIGHT_THRESHOLD) light++;
