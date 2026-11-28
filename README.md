@@ -9,7 +9,7 @@ Two userscripts for a calmer web: dark pages at night, and videos that only play
 Turns light pages dark when your device is in dark mode, on sites that offer no dark theme of their own.
 
 - Inverts the page colours, then restores photos and videos so they keep their real colours. Logos and icons are inverted with their background, which keeps them readable.
-- Sites that are already dark, or that declare their own active dark theme, are left untouched.
+- Sites that are already dark, or that declare their own active dark theme, are left untouched. A site with a dark background and light panels keeps its dark background.
 - Remembers its decision for each site, so the next visit is dark from the first frame, with no white flash.
 - Content added later (infinite scroll, JavaScript apps) is handled as it appears.
 

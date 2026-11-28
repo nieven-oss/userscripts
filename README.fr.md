@@ -9,7 +9,7 @@ Deux userscripts pour un web plus calme : des pages sombres le soir, et des vid�
 Assombrit les pages claires quand l'appareil est en mode sombre, sur les sites qui n'ont pas leur propre thème sombre.
 
 - Inverse les couleurs de la page, puis rétablit les photos et vidéos pour qu'elles gardent leurs vraies couleurs. Les logos et pictogrammes s'inversent avec leur fond, ce qui les garde lisibles.
-- Les sites déjà sombres, ou qui déclarent un thème sombre actif, ne sont pas touchés.
+- Les sites déjà sombres, ou qui déclarent un thème sombre actif, ne sont pas touchés. Un site au fond sombre avec des encarts clairs garde son fond sombre.
 - Retient sa décision pour chaque site : à la visite suivante, la page est sombre dès le premier affichage, sans flash blanc.
 - Le contenu ajouté après coup (défilement infini, applications JavaScript) est traité au fur et à mesure.
 
