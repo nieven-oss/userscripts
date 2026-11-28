@@ -31,7 +31,11 @@ Setting at the top of the file: `DEBUG` (shows a diagnostic panel at the bottom 
 
 ## Installation
 
-- **iPhone / iPad (Safari):** install the free [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) app and enable its Safari extension. Open an **Install** link above in Safari, then tap the extension's icon and choose *Install*. The extension checks for updates by itself.
+- **iPhone / iPad (Safari):** the Userscripts app has no field to paste a URL: scripts are installed from Safari.
+  1. Install the free [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) app, then enable its extension in *Settings → Apps → Safari → Extensions*, allowing it on other websites.
+  2. Open an **Install** link above in Safari. The script's code is shown as plain text: that's expected.
+  3. Tap the **ᴬA** (or puzzle) icon in the address bar, then **Userscripts**. If asked, allow the extension on this site.
+  4. Tap **Install**. The extension then checks for updates by itself.
 - **Desktop (dark theme):** with [Violentmonkey](https://violentmonkey.github.io/) or [Tampermonkey](https://www.tampermonkey.net/), click the dark theme's **Install** link above.
 
 ## Compatibility

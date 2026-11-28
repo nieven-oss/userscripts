@@ -31,7 +31,11 @@ Réglage en tête de fichier : `DEBUG` (affiche un panneau de diagnostic en bas 
 
 ## Installation
 
-- **iPhone / iPad (Safari) :** installez l'app gratuite [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) et activez son extension Safari. Ouvrez un lien **Installer** ci-dessus dans Safari, touchez l'icône de l'extension puis *Install*. L'extension vérifie elle-même les mises à jour.
+- **iPhone / iPad (Safari) :** l'app Userscripts n'a pas de champ pour coller une URL : l'installation se fait depuis Safari.
+  1. Installez l'app gratuite [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), puis activez son extension dans *Réglages → Apps → Safari → Extensions*, en l'autorisant sur les autres sites web.
+  2. Ouvrez un lien **Installer** ci-dessus dans Safari. Le code du script s'affiche en texte brut : c'est normal.
+  3. Touchez l'icône **ᴬA** (ou la pièce de puzzle) dans la barre d'adresse, puis **Userscripts**. Si l'extension le demande, autorisez-la sur ce site.
+  4. Touchez **Install**. L'extension vérifie ensuite elle-même les mises à jour.
 - **Ordinateur (thème sombre) :** avec [Violentmonkey](https://violentmonkey.github.io/) ou [Tampermonkey](https://www.tampermonkey.net/), cliquez sur le lien **Installer** du thème sombre ci-dessus.
 
 ## Compatibilité
