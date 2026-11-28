@@ -5,7 +5,7 @@
 // @description:fr   Bloque la lecture automatique des vidéos (y compris lecteurs en iframe et en shadow DOM), coupe leur téléchargement tant qu'elles ne sont pas lancées, et empêche les lecteurs de rester en superposition au scroll.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          4
+// @version          5
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -29,7 +29,7 @@
   // de la page. Les pages YouTube sont exclues dans l'en-tête (le script n'y est
   // pas chargé) ; ici on s'arrête aussi dans les iframes YouTube et dans celles
   // ouvertes depuis une page YouTube. Une vidéo YouTube intégrée dans un autre
-  // site reste gérée : elle reçoit la façade « ▶ Lire la vidéo ».
+  // site reste gérée : elle reçoit la façade « ▶ Lire la vidéo » (section 2).
   const ancestors = location.ancestorOrigins ? Array.from(location.ancestorOrigins) : [];
   const onYouTube = [location.origin, ...ancestors]
     .some((o) => /^https?:\/\/([^/]+\.)?youtube(-nocookie)?\.com$/.test(o));
@@ -404,15 +404,19 @@
   // 2. Lecteurs en iframe (Dailymotion, Vimeo…) : on ne peut pas les mettre en
   //    pause depuis la page, donc on ne les charge pas. Une façade "▶ Lire la
   //    vidéo" prend leur place (même taille) ; le vrai lecteur se charge au tap.
+  //    Le libellé suit la langue du navigateur : français, sinon anglais.
   // ===========================================================================
 
-  const FACADE_HTML = `<!doctype html><style>
+  const FACADE_FR = /^fr\b/i.test(navigator.language || '');
+  const FACADE_LABEL = FACADE_FR ? '▶ Lire la vidéo' : '▶ Play video';
+
+  const FACADE_HTML = `<!doctype html><html lang="${FACADE_FR ? 'fr' : 'en'}"><style>
     html, body { margin: 0; height: 100%; }
     body { background: #000; color: #fff; cursor: pointer;
            display: flex; align-items: center; justify-content: center;
            font: 600 16px -apple-system, system-ui, sans-serif; }
     span { padding: 10px 18px; border: 2px solid #fff; border-radius: 999px; }
-  </style><span>▶ Lire la vidéo</span>`;
+  </style><span>${FACADE_LABEL}</span>`;
 
   const handled = new WeakSet();
 

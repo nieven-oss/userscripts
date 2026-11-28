@@ -20,7 +20,7 @@ Settings at the top of the file: `EXCLUSIONS` (sites never to darken), `FOLLOW_S
 ## Videos: no autoplay, no floating player
 
 - A video only plays right after you tap or press a key. Autoplaying videos are blocked and unloaded, so nothing downloads in the background.
-- Known embedded players (Dailymotion, Vimeo, JW Player, Brightcove, Twitch, YouTube embeds…) are replaced by a "▶ Lire la vidéo" placeholder of the same size. The real player loads when you tap it.
+- Known embedded players (Dailymotion, Vimeo, JW Player, Brightcove, Twitch, YouTube embeds…) are replaced by a "▶ Play video" placeholder of the same size ("▶ Lire la vidéo" in French). The real player loads when you tap it.
 - Players that follow you while scrolling stay in place in the page, or are hidden and paused while the site makes them float.
 - Also works with players inside iframes and in shadow DOM.
 - YouTube itself is left alone: there, the video is the page. YouTube videos embedded in other sites are still handled.
