@@ -5,7 +5,7 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          14
+// @version          14.0.1
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -177,13 +177,15 @@
 
   // Photos posées en image de fond par la feuille de style du site
   // (bandeaux, vignettes) : sans ce repérage, elles restaient en négatif.
-  // Les SVG, PNG et GIF de fond sont traités comme des pictogrammes.
+  // Les SVG, PNG et GIF de fond sont traités comme des pictogrammes, qu'ils
+  // soient donnés par adresse ou intégrés en data: (touches d'un clavier
+  // virtuel bancaire, par exemple).
   function isPhotoBackground(bg) {
     const urls = bg.match(/url\(([^)]*)\)/g);
     if (!urls) return false;
     return urls.some((u) => {
       const s = u.slice(4, -1).replace(/["']/g, '').toLowerCase();
-      return !/^data:image\/svg|\.(svg|png|gif)([?#]|$)/.test(s);
+      return !/^data:image\/(svg|png|gif)|\.(svg|png|gif)([?#]|$)/.test(s);
     });
   }
 
