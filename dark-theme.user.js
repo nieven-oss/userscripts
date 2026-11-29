@@ -5,7 +5,7 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          14.0.1
+// @version          14.0.2
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -144,6 +144,17 @@
     const w = declared ? aw : img.naturalWidth, h = declared ? ah : img.naturalHeight;
     // Portrait : affiche, couverture, pochette. Un logo l'est rarement.
     if (h > w * 1.15) return false;
+    // Paysage aux proportions d'une photo (de 4:3 à 2:1, dont le 16:9 des
+    // vignettes) et assez haut : une vignette, pas un logo. Les logos sont
+    // plutôt carrés, très allongés (3:1 et plus) ou petits.
+    if (h >= 120 && w >= h * 1.3 && w <= h * 2) return false;
+    // Piste si cette règle de forme ne suffit plus : lire l'en-tête du PNG.
+    // Ses premiers octets disent s'il a une couche de transparence (IHDR :
+    // type de couleur 4 ou 6, ou un bloc tRNS avant IDAT). Une requête
+    // partielle (Range: bytes=0-63) via GM.xmlHttpRequest suffit, sur tout
+    // site, mais il faut déclarer @grant GM.xmlHttpRequest et @connect *, et
+    // le verdict arrive après l'affichage (bref passage en négatif).
+    // Sans transparence : photo, comme pour les pixels lisibles.
     return w * h <= GRAPHIC_MAX_AREA;
   }
 
