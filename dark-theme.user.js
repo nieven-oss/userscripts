@@ -448,16 +448,50 @@
     return null;
   }
 
+  // Fond de page réellement visible sous un point : premier fond opaque, en
+  // remontant, porté par une surface de page, c'est-à-dire un élément qui
+  // couvre toute la largeur et au moins la hauteur de l'écran (ou le body).
+  // Les cartes et encarts ne comptent pas, même pleine largeur sur mobile.
+  // Darty : body noir visible autour des blocs blancs. SensCritique : body
+  // noir aussi, mais recouvert d'un conteneur clair qui fait toute la page.
+  const FULL_WIDTH = 0.95;
+  const EDGE_SAMPLES = [0.02, 0.5, 0.98].flatMap((fx) => [0.3, 0.6, 0.9].map((fy) => [fx, fy]));
+
+  function pageBackgroundAt(x, y) {
+    const root = document.documentElement;
+    for (let el = contentAt(x, y) || document.body; el && el.nodeType === 1; el = el.parentElement) {
+      if (el === root && root.classList.contains(CLASS)) break;
+      const c = el === document.body && frame && root.classList.contains(CLASS)
+        ? frame.bg : parseColor(getComputedStyle(el).backgroundColor);
+      if (!c) continue;
+      if (el === document.body) return c;
+      const r = el.getBoundingClientRect();
+      if (r.width >= innerWidth * FULL_WIDTH && r.height >= innerHeight) return c;
+    }
+    return null;
+  }
+
+  // Le site a choisi un fond de page très sombre, même s'il pose dessus des
+  // blocs blancs pleins de texte : c'est un site sombre, on n'y touche pas.
+  function darkPageBackground() {
+    let dark = 0;
+    for (const [fx, fy] of EDGE_SAMPLES) {
+      const c = pageBackgroundAt(innerWidth * fx, innerHeight * fy);
+      if (c && luminance(c) < FRAME_DARK) dark++;
+    }
+    return dark > EDGE_SAMPLES.length / 2;
+  }
+
   function pageIsLight() {
     if (!document.body) return null;
     if (declaresDark(document.documentElement) || declaresDark(document.body)) return false;
+    if (darkPageBackground()) return false;
     const byText = textVote();
     if (byText !== null) return byText;
 
-    // Texte trop rare ou mélangé : vote à la majorité sur l'écran.
-    // Une carte blanche sur un site sombre
-    // (photo produit, encart) ne fait plus basculer toute la page. : une carte blanche sur un site sombre
-    // (photo produit, encart) ne fait plus basculer toute la page.
+    // Texte trop rare ou mélangé : vote à la majorité sur l'écran. Une carte
+    // blanche sur un site sombre (photo produit, encart) ne fait pas basculer
+    // toute la page.
     // Un texte clair vaut vote sombre, quel que soit le fond mesuré :
     // personne n'écrit en blanc sur blanc, et le fond peut être mal lu
     // (porté par un conteneur, une image, ou non déclaré).
