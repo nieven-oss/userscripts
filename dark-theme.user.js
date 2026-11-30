@@ -5,7 +5,7 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          14.0.2
+// @version          14.0.3
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -59,15 +59,20 @@
   // une tuile devenue claire.
   const GRAPHIC = '[src*=".svg" i], [src^="data:image/svg" i], [data-nc-graphic]';
 
+  // Exception : les logos en couleurs (data-nc-color), SVG compris, gardent
+  // leurs vraies couleurs. Inversé, le rouge de Darty virait au saumon et le
+  // bleu d'IKEA au bleu ciel.
+
   const CSS = `
     html.${CLASS} {
       filter: invert(1) hue-rotate(180deg) !important;
       background: #fff !important;
     }
-    html.${CLASS} :is(${MEDIA}):not(${GRAPHIC}) {
+    html.${CLASS} :is(${MEDIA}):not(${GRAPHIC}),
+    html.${CLASS} [data-nc-color] {
       filter: invert(1) hue-rotate(180deg) !important;
     }
-    html.${CLASS} :is(${MEDIA}) :is(${MEDIA}) {
+    html.${CLASS} :is(${MEDIA}) :is(${MEDIA}, [data-nc-color]) {
       filter: none !important;
     }`;
 
@@ -100,7 +105,9 @@
   }
 
   // Renvoie 'photo', 'graphic', ou null si les pixels sont illisibles.
-  function inspectPixels(img) {
+  // vector : image SVG, jugée sur ses seules couleurs (un logo SVG sur fond
+  // opaque n'est pas une photo pour autant).
+  function inspectPixels(img, vector) {
     if (!readable(img)) return null;
     try {
       const probe = document.createElement('canvas');
@@ -116,19 +123,25 @@
           saturation += (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 255;
         }
       }
+      const colorful = opaque && saturation / opaque > 0.15;
+      if (vector) return colorful ? 'photo' : 'graphic';
       // Sans transparence : une photo, toujours.
       if (transparent === 0) return 'photo';
       // Transparente : logo monochrome (blanc, noir, gris), ou objet détouré
       // en couleurs (produit, illustration) qu'on garde au naturel.
-      return opaque && saturation / opaque > 0.15 ? 'photo' : 'graphic';
+      return colorful ? 'photo' : 'graphic';
     } catch (e) {
       return null; // image d'un autre domaine : pixels protégés
     }
   }
 
+  const isSvg = (src) => /^data:image\/svg|\.svg([?#]|$)/i.test(src);
+
   function isGraphic(img) {
     const src = (img.currentSrc || img.src || '').toLowerCase();
-    if (/^data:image\/svg|\.svg([?#]|$)/.test(src)) return true;
+    // SVG du site lui-même : logo en couleurs gardé tel quel, pictogramme
+    // monochrome inversé. D'un autre domaine (pixels illisibles) : inversé.
+    if (isSvg(src)) return inspectPixels(img, true) !== 'photo';
     // Le JPEG n'a pas de transparence : c'est une photo.
     if (/\.jpe?g([?#]|$)/.test(src)) return false;
     const verdict = inspectPixels(img);
@@ -182,6 +195,10 @@
       if (verdicts.size < 2000) verdicts.set(src, graphic);
     }
     mark(img, graphic);
+    // Un SVG est inversé par la feuille de style quoi qu'il arrive : il faut
+    // le marquer pour lui rendre ses couleurs.
+    if (!graphic && isSvg(src)) img.setAttribute('data-nc-color', '');
+    else img.removeAttribute('data-nc-color');
     const pic = img.parentElement;
     if (pic && pic.tagName === 'PICTURE') mark(pic, graphic);
   }
@@ -209,7 +226,46 @@
     'IMG', 'SOURCE', 'PICTURE', 'VIDEO', 'IFRAME', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION',
     'svg', 'path', 'g', 'use', 'circle', 'rect', 'polygon', 'line']);
 
+  // Logo SVG intégré à la page (Darty) : en couleurs s'il mêle plusieurs
+  // teintes dont une vive. Un pictogramme d'une seule couleur, même vive,
+  // reste inversé : sa teinte est conservée, sa clarté suit le thème.
+  const SVG_SHAPES = 'path, rect, circle, ellipse, polygon, polyline, text';
+  const SVG_HIDDEN = 'defs, clipPath, clippath, mask, symbol, pattern, marker';
+
+  function markSvg(svg) {
+    if (svg.ownerSVGElement || svg.hasAttribute('data-nc-color')) return;
+    const colors = new Set();
+    let vivid = false, n = 0;
+    for (const shape of svg.querySelectorAll(SVG_SHAPES)) {
+      if (shape.closest(SVG_HIDDEN)) continue;
+      if (++n > 60) break;
+      const cs = getComputedStyle(shape);
+      for (const paint of [cs.fill, cs.stroke]) {
+        const c = parseColor(paint); // « none » et dégradés ignorés
+        if (!c) continue;
+        colors.add((c.r >> 4) + ',' + (c.g >> 4) + ',' + (c.b >> 4));
+        if (Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) > 0.3 * 255) vivid = true;
+      }
+    }
+    if (vivid && colors.size >= 2) svg.setAttribute('data-nc-color', '');
+  }
+
+  // Champ de saisie hébergé dans une iframe d'un autre domaine (numéro de
+  // carte bancaire chez Worldline, Stripe, Adyen…). Ré-inversé comme un
+  // média, son texte noir sur fond transparent restait noir sur la page
+  // devenue sombre. On le laisse s'inverser avec la page : texte clair.
+  const FIELD_FRAME = /card|carte|cvv|cvc|crypto|expir|payment|paiement|hosted|field/i;
+
+  function markFrame(frame) {
+    const h = frame.getBoundingClientRect().height;
+    if (!h || h > 80) return;
+    const label = [frame.id, frame.name, frame.title, frame.className, frame.src].join(' ');
+    if (frame.closest('form') || FIELD_FRAME.test(label)) frame.setAttribute('data-nc-graphic', '');
+  }
+
   function markPhoto(el) {
+    if (el.tagName === 'svg') return markSvg(el);
+    if (el.tagName === 'IFRAME') return markFrame(el);
     if (TEXT_TAGS.has(el.tagName) || el.hasAttribute('data-nc-photo')) return;
     const style = getComputedStyle(el);
     const bg = style.backgroundImage;
@@ -258,7 +314,9 @@
   // Chaque image à la fin de son chargement (événement capturé au niveau du
   // document, sans observer la page).
   document.addEventListener('load', (e) => {
-    if (e.target.tagName === 'IMG' && document.documentElement.classList.contains(CLASS)) classify(e.target);
+    if (!document.documentElement.classList.contains(CLASS)) return;
+    if (e.target.tagName === 'IMG') classify(e.target);
+    else if (e.target.tagName === 'IFRAME') markFrame(e.target);
   }, true);
 
   // --- Cadre sombre ----------------------------------------------------------
