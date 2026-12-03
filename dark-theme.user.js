@@ -5,7 +5,7 @@
 // @description:fr   Applique un thème sombre aux pages claires quand l'appareil est en mode sombre. Les sites déjà sombres ne sont pas touchés.
 // @namespace        https://gitlab.com/nieven-oss/userscripts
 // @author           Nieven
-// @version          14.0.3
+// @version          14.0.4
 // @license          AGPL-3.0-or-later
 // @homepageURL      https://gitlab.com/nieven-oss/userscripts
 // @supportURL       https://gitlab.com/nieven-oss/userscripts/-/issues
@@ -51,7 +51,10 @@
   // gardent leurs vraies couleurs. Un média dans un média déjà ré-inversé
   // n'est pas touché une seconde fois.
 
-  const MEDIA = 'img, picture, video, canvas, iframe, embed, object, svg image, [style*="background-image"], [data-nc-photo]';
+  // <picture> n'en fait pas partie : c'est son <img> qui porte le filtre. Un
+  // <picture> en display: contents (Humorix sur mobile) n'a pas de boîte, son
+  // filtre était ignoré et la photo restait en négatif.
+  const MEDIA = 'img, video, canvas, iframe, embed, object, svg image, [style*="background-image"], [data-nc-photo]';
 
   // Les logos et pictogrammes (SVG, logos monochromes) ne sont PAS rétablis :
   // ils s'inversent avec leur fond, ce qui garde le contraste. Un logo blanc
@@ -143,7 +146,9 @@
     // monochrome inversé. D'un autre domaine (pixels illisibles) : inversé.
     if (isSvg(src)) return inspectPixels(img, true) !== 'photo';
     // Le JPEG n'a pas de transparence : c'est une photo.
-    if (/\.jpe?g([?#]|$)/.test(src)) return false;
+    // Un service d'images peut convertir à la volée : media.png?format=jpg
+    // (Leroy Merlin) est un JPEG, pas un PNG.
+    if (/\.jpe?g([?#]|$)|[?&](format|fm|f|output)=p?jpe?g(&|#|$)/.test(src)) return false;
     const verdict = inspectPixels(img);
     if (verdict) return verdict === 'graphic';
     // Pixels illisibles : on se fie au format, à la forme et à la taille.
@@ -199,8 +204,6 @@
     // le marquer pour lui rendre ses couleurs.
     if (!graphic && isSvg(src)) img.setAttribute('data-nc-color', '');
     else img.removeAttribute('data-nc-color');
-    const pic = img.parentElement;
-    if (pic && pic.tagName === 'PICTURE') mark(pic, graphic);
   }
 
   // Photos posées en image de fond par la feuille de style du site
